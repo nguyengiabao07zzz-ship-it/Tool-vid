@@ -17,7 +17,7 @@ def main():
     tkinter.Tcl()  # Fail early if Python has no working Tcl/Tk installation.
     from engine import validate_bundle
     validate_bundle(True)
-    run([sys.executable,'tests/test_studio.py'])
+    run([sys.executable,'-m','unittest','discover','-s','tests','-v'])
     work=ROOT/'.build';work.mkdir(exist_ok=True)
     numbers=tuple(int(p) for p in __version__.split('.'))
     if len(numbers)!=3:raise ValueError('Use a three-part numeric version in version.py')
@@ -33,7 +33,7 @@ def main():
     shutil.copytree(work/'dist'/'VideoStudio',package)
     for name in ['tools','licenses','docs','tests']:
         shutil.copytree(ROOT/name,package/name,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
-    for name in ['app.py','engine.py','captions.py','version.py','Start.cmd','Start.ps1','Validate-Package.ps1','README.md','THIRD-PARTY.md']:
+    for name in ['app.py','engine.py','captions.py','subtitle_layout.py','ai_providers.py','version.py','Start.cmd','Start.ps1','Validate-Package.ps1','README.md','THIRD-PARTY.md']:
         shutil.copyfile(ROOT/name,package/name)
     manifest={p.relative_to(package).as_posix():file_hash(p) for p in package.rglob('*') if p.is_file()}
     (package/'SHA256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')
@@ -53,8 +53,8 @@ def main():
     smoke=json.loads(report.read_text(encoding='utf8'))
     if not smoke.get('ok'):raise RuntimeError('Frozen EXE smoke test failed: '+str(smoke))
     # Exercise the delivered source and native Whisper under a Unicode path too.
-    run([sys.executable,extracted/'tests'/'test_studio.py'])
-    validation={'version':__version__,'regression_tests_passed':17,'fresh_unicode_extraction_verified':True,'manifest_files_verified':len(manifest),'frozen_exe_smoke':smoke,'live_paid_api_tested':False,'authenticode_signed':False}
+    run([sys.executable,'-m','unittest','discover','-s',extracted/'tests','-v'])
+    validation={'version':__version__,'regression_suite_passed':True,'fresh_unicode_extraction_verified':True,'manifest_files_verified':len(manifest),'frozen_exe_smoke':smoke,'live_paid_api_tested':False,'authenticode_signed':False}
     with zipfile.ZipFile(archive,'a',zipfile.ZIP_DEFLATED) as z:z.writestr(package.name+'/RELEASE-VALIDATION.json',json.dumps(validation,indent=2))
     archive.with_suffix('.zip.sha256').write_text(file_hash(archive)+'  '+archive.name+'\n',encoding='utf8')
     print('Verified release: '+str(archive),flush=True)

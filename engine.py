@@ -21,6 +21,8 @@ class Settings:
     language: str = 'vi'
     model: str = 'gpt-transcribe'
     caption_mode: str = 'api_aligned'
+    provider: str = 'openai'
+    subtitle_preset: str = 'auto'
 
 def validate_bundle(captions=False):
     required=['tools/ffmpeg.exe','tools/ffprobe.exe']
@@ -118,7 +120,7 @@ def transcribe(audio,key,model,language,cancel):
     if not isinstance(text,str): raise RuntimeError('API không trả transcript hợp lệ.')
     return text.strip()
 
-def process_media(source,output,settings,cancel,progress,key='',recognizer=transcribe,aligner=None):
+def process_media(source,output,settings,cancel,progress,key='',recognizer=None,aligner=None):
     source=pathlib.Path(source).resolve();output=pathlib.Path(output).resolve()
     if not source.is_file(): raise ValueError('Không tìm thấy file nguồn.')
     validate_bundle(settings.operation=='srt')
@@ -130,6 +132,13 @@ def process_media(source,output,settings,cancel,progress,key='',recognizer=trans
     if settings.operation not in ('video','mp3','wav','srt'): raise ValueError('Tác vụ không hợp lệ.')
     if settings.operation in ('mp3','wav','srt') and not has_audio: raise ValueError('File nguồn không có âm thanh.')
     if settings.caption_mode not in ('local','api_aligned'):raise ValueError('Chế độ phụ đề không hợp lệ.')
+    from ai_providers import PROVIDERS
+    from subtitle_layout import PRESETS,geometry,reflow,render_ass
+    if settings.provider not in PROVIDERS:raise ValueError('Dịch vụ AI không hợp lệ.')
+    if settings.subtitle_preset not in PRESETS:raise ValueError('Preset phụ đề không hợp lệ.')
+    if recognizer is None:
+        from ai_providers import transcribe as provider_transcribe
+        recognizer=functools.partial(provider_transcribe,settings.provider)
     if settings.operation=='srt' and settings.caption_mode!='local' and not key.strip():raise ValueError('Chưa có API key; chưa gửi âm thanh.')
     if settings.operation=='srt' and settings.burn_generated and not has_video:raise ValueError('Nguồn chỉ có âm thanh, không thể gắn SRT vào MP4. Bỏ chọn gắn phụ đề; chưa gọi API.')
     if settings.operation=='video' and not has_video:raise ValueError('File nguồn không có hình ảnh.')
@@ -151,8 +160,11 @@ def process_media(source,output,settings,cancel,progress,key='',recognizer=trans
             cues,checkpoint=generate(source,output,settings,start,seconds,cancel,progress,key,recognizer,aligner or local_cues)
             check_cancel(cancel)
             if not cues:raise ValueError('Không nhận diện được lời nói; chưa tạo phụ đề.')
+            original_cues=cues
+            width,height=geometry(info) if has_video else (1920,1080)
+            cues=reflow(cues,width,height,settings.subtitle_preset,settings.font_size)
             srt=pathlib.Path(str(prefix)+'.srt');srt.write_text(render_srt(cues),encoding='utf-8');results.append(str(srt));subtitle=str(srt)
-            pathlib.Path(str(prefix)+'.transcript.json').write_text(json.dumps({'timing':'whisper audio segments; API text matched to local speech anchors' if settings.caption_mode=='api_aligned' else 'whisper audio segments','source':source.name,'clip_start':start,'checkpoint':str(checkpoint),'segments':[{'start':a,'end':b,'text':t} for a,b,t in cues]},ensure_ascii=False,indent=2),encoding='utf8')
+            pathlib.Path(str(prefix)+'.transcript.json').write_text(json.dumps({'timing':'whisper speech regions; split cue timing estimated by text length','provider':settings.provider if settings.caption_mode!='local' else 'local','subtitle_preset':settings.subtitle_preset,'source':source.name,'clip_start':start,'checkpoint':str(checkpoint),'segments':[{'start':a,'end':b,'text':t} for a,b,t in original_cues]},ensure_ascii=False,indent=2),encoding='utf8')
             if not settings.burn_generated: progress(1);return results
         extension=settings.operation if settings.operation in ('mp3','wav') else 'mp4'
         target=pathlib.Path(str(prefix)+'.'+extension);partial=scratch/('render.'+extension)
@@ -174,8 +186,11 @@ def process_media(source,output,settings,cancel,progress,key='',recognizer=trans
             video_filters=['pad=ceil(iw/2)*2:ceil(ih/2)*2']
             if subtitle:
                 # Fixed relative filename avoids FFmpeg filter path escaping issues.
-                (scratch/'captions.srt').write_text(pathlib.Path(subtitle).read_text(encoding='utf-8-sig'),encoding='utf8')
-                video_filters.append(f"subtitles=filename=captions.srt:force_style='FontName=Arial,FontSize={settings.font_size},Outline=2,MarginV=24'")
+                from captions import read_srt
+                width,height=geometry(info)
+                cues=read_srt(pathlib.Path(subtitle).read_text(encoding='utf-8-sig'))
+                (scratch/'captions.ass').write_text(render_ass(cues,width,height,settings.subtitle_preset,settings.font_size),encoding='utf8')
+                video_filters.append('ass=filename=captions.ass')
             args+=['-vf',','.join(video_filters)]
             args+=['-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart']
         args+=[partial]
@@ -189,3 +204,32 @@ def process_media(source,output,settings,cancel,progress,key='',recognizer=trans
         finally:
             if staging.exists():staging.unlink()
         results.append(str(target));progress(1);return results
+
+
+def preview_subtitles(source,settings,destination,cancel):
+    """Render the middle of the first cue using the exact export ASS pipeline."""
+    from captions import read_srt
+    from subtitle_layout import geometry,render_ass
+    if not settings.subtitles:raise ValueError('Chọn SRT đã tạo hoặc SRT có sẵn để xem trước.')
+    cues=read_srt(pathlib.Path(settings.subtitles).read_text(encoding='utf-8-sig'))
+    if not cues:raise ValueError('SRT trống.')
+    info=probe(source);width,height=geometry(info)
+    point=(cues[0][0]+cues[0][1])/2
+    if settings.start+point>=duration(info):raise ValueError('Mốc SRT nằm ngoài đoạn nguồn.')
+    with tempfile.TemporaryDirectory(prefix='studio-preview-') as folder:
+        folder=pathlib.Path(folder)
+        (folder/'captions.ass').write_text(render_ass(cues,width,height,settings.subtitle_preset,settings.font_size),encoding='utf8')
+        run_ffmpeg(['-ss',settings.start,'-i',pathlib.Path(source).resolve(),'-ss',point,'-frames:v',1,'-vf',"pad=ceil(iw/2)*2:ceil(ih/2)*2,ass=filename=captions.ass,scale=540:600:force_original_aspect_ratio=decrease",'-an',pathlib.Path(destination).resolve()],1,cancel,lambda p:None,cwd=folder)
+
+
+def sample_frames(source,settings,folder,cancel):
+    from subtitle_layout import geometry
+    info=probe(source);width,height=geometry(info)
+    end=duration(info) if settings.end is None else settings.end
+    if not 0<=settings.start<end<=duration(info)+.1:raise ValueError('Khoảng cắt không hợp lệ.')
+    images=[]
+    for index,fraction in enumerate((.15,.5,.85)):
+        path=pathlib.Path(folder)/f'frame-{index}.jpg'
+        run_ffmpeg(['-ss',settings.start+(end-settings.start)*fraction,'-i',pathlib.Path(source).resolve(),'-frames:v',1,'-vf','scale=640:640:force_original_aspect_ratio=decrease','-q:v',4,'-an',path],1,cancel,lambda p:None)
+        images.append(path)
+    return images,width,height

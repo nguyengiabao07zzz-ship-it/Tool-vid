@@ -1,6 +1,6 @@
-KIỂM THỬ 0.2 — 28/11/2026
+KIỂM THỬ 0.3 — 28/11/2026
 
-17 kiểm thử tích hợp/hồi quy:
+Các kiểm thử tích hợp/hồi quy trong tests/test_studio.py:
 1. Cắt/bỏ tiếng: kiểm tra thời lượng và stream.
 2. MP3/WAV: có audio, không có video.
 3. Nhạc lặp và SRT tiếng Việt: đủ thời lượng và stream.
@@ -19,5 +19,7 @@ KIỂM THỬ 0.2 — 28/11/2026
 16. Whisper nhận giọng nói tổng hợp thật, xuất SRT.
 17. Giọng thật tổng hợp có 2 giây lặng đầu và nghỉ giữa câu: giữ mốc đầu và khoảng nghỉ >2 giây.
 
-Video/audio/VAD/Whisper: chạy thật. API trả phí: chưa chạy thật do không có key. Mốc là theo vùng tiếng nói, không phải forced alignment từng từ; vẫn cần nghe/rà lại.
+tests/test_layout_ai.py kiểm tra thêm: đoạn dài video dọc tối đa hai dòng và giữ chữ, tỉ lệ cỡ chữ, xoay video, chặn ASS override từ transcript, giữ khoảng lặng, giới hạn cỡ chữ, định dạng multipart Meta, header/key Gemini, kiểm tra whitelist đề xuất AI và phân biệt checkpoint giữa các dịch vụ.
+
+Video/audio/VAD/Whisper: chạy thật. API trả phí: chưa chạy thật do không có key. Mốc gốc theo vùng tiếng nói; câu nhỏ được ước lượng theo độ dài chữ, chưa phải forced alignment từng từ. Cần nghe/rà lại. API tests dùng phản hồi giả lập, không chứng minh chất lượng nhận dạng hoặc bố cục thực tế của nhà cung cấp.
 Kết quả EXE sau giải nén gói phát hành vào thư mục mới được ghi riêng tại RELEASE-VALIDATION.json.

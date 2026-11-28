@@ -117,7 +117,7 @@ def generate(source,output,settings,start,seconds,cancel,progress,key,recognizer
     digest=hashlib.sha256()
     with source.open('rb') as f:
         for data in iter(lambda:f.read(1024*1024),b''):check_cancel(cancel);digest.update(data)
-    identity={'version':2,'source_sha256':digest.hexdigest(),'start':start,'seconds':seconds,'language':settings.language,'model':settings.model,'mode':settings.caption_mode,'alignment':'whisper.cpp-1.8.2-base-vad-regions-v4'}
+    identity={'version':3,'source_sha256':digest.hexdigest(),'start':start,'seconds':seconds,'language':settings.language,'provider':settings.provider,'model':settings.model,'mode':settings.caption_mode,'alignment':'whisper.cpp-1.8.2-base-vad-regions-v4'}
     fingerprint=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
     cache=output/'.caption-cache'/fingerprint;cache.mkdir(parents=True,exist_ok=True);checkpoint=cache/'checkpoint.json'
     if checkpoint.exists():
@@ -148,8 +148,10 @@ def generate(source,output,settings,start,seconds,cancel,progress,key,recognizer
                     transcript_file=cache/f'{i}.api.json'
                     if transcript_file.exists():text=json.loads(transcript_file.read_text(encoding='utf8'))['text']
                     else:
-                        compressed=scratch/'chunk.mp3'
-                        run_ffmpeg(['-i',audio,'-c:a','libmp3lame','-b:a','64k',compressed],length,cancel,lambda p:None)
+                        compressed=audio
+                        if settings.provider!='meta':
+                            compressed=scratch/'chunk.mp3'
+                            run_ffmpeg(['-i',audio,'-c:a','libmp3lame','-b:a','64k',compressed],length,cancel,lambda p:None)
                         text=recognizer(compressed,key,settings.model,settings.language,cancel)
                         atomic_json(transcript_file,{'text':text})
                     entry=align_text(text,anchors)
