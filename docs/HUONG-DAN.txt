@@ -1,0 +1,30 @@
+VIDEO STUDIO CÁ NHÂN 0.2
+
+Giải nén TOÀN BỘ ZIP, mở Start.cmd. Launcher kiểm tra đủ thành phần rồi mở EXE. Không chép riêng EXE: cần _internal/, tools/ và model. Không cần cài Python khi dùng EXE đầy đủ. Có thể kiểm tra checksum bằng .\Validate-Package.ps1 -FullHash trong PowerShell.
+
+MEDIA
+Thêm tệp, chọn tác vụ, nhập khoảng cắt bằng giây; để trống điểm cuối để lấy hết. MP4 hỗ trợ bỏ tiếng, nhạc nền lặp và SRT UTF-8. Bộ trộn có limiter; kích thước lẻ được pad lên số chẵn để H.264 xuất được.
+SRT nhập cần khớp với đoạn SAU CẮT. Nút Xem / sửa SRT mở editor văn bản/mốc; lưu có kiểm tra cú pháp và thứ tự thời gian. Có nút mở video đang chọn bằng trình phát mặc định.
+
+PHỤ ĐỀ
+Chọn tác vụ tạo SRT và chế độ tại tab Phụ đề & API:
+- API + căn mốc Whisper local: xác định vùng tiếng nói bằng Silero VAD/Whisper trước, rồi gửi mỗi phần tối đa 5 phút tới OpenAI/gpt-transcribe. Ghép văn bản API với vùng nhận dạng local. Nếu transcript khác quá nhiều, báo lỗi thay vì xuất mốc giả; transcript nhận được đã lưu trong checkpoint.
+- Whisper local — không gọi API: mọi bước chạy tại máy; không cần key.
+Mốc theo cụm lời nói thật, không chia theo số chữ. Các vùng gần nhau được gộp tối đa khoảng 8 giây; nhiều vùng dùng chung một lần nạp model. Đây không phải căn chỉnh chính xác từng từ. Giọng nhỏ, nhạc lớn hoặc nhận sai ngôn ngữ vẫn có thể gây lỗi; hãy nghe và rà SRT.
+Nguồn chỉ có âm thanh mà bật gắn vào MP4 bị từ chối trước khi gọi API. Bỏ tùy chọn gắn nếu chỉ cần SRT cho audio.
+
+TIẾP TỤC SAU LỖI
+.caption-cache trong thư mục xuất lưu fingerprint nguồn/thiết lập, mốc local và transcript đã nhận của từng phần. Chạy lại cùng nguồn, cùng thư mục xuất và thiết lập phụ đề sẽ dùng lại phần đã hoàn tất, kể cả sau khi đóng app. Hàng đợi GUI chưa tự lưu; cần thêm lại nguồn khi mở lại app.
+429/5xx: tối đa 3 lần gửi, chờ Retry-After/backoff. Hết hạn mức hoặc 4xx khác: dừng ngay. Mạng/timeout không rõ kết quả: không tự gửi lại để tránh tính phí lặp; chủ động bấm Chạy để tiếp tục. Không thể bảo đảm nhà cung cấp không tính phí yêu cầu đã xử lý nhưng mất phản hồi.
+Key giữ trong phiên, không lưu vào preset/cache. Transcript được lưu cục bộ; xóa cache khi không cần tiếp tục.
+
+KIỂM THỬ/GIỚI HẠN
+Xem KIEM-THU.txt và RELEASE-VALIDATION.json. Nhận giọng nói local và rendering đã chạy thật. API trả phí chưa thử vì chưa có key; lỗi/retry được giả lập.
+Chưa có tạo ảnh/video AI, ONNX tách vocal, xóa watermark hay ghép nhiều clip.
+EXE có thông tin sản phẩm và FileVersion 0.2.0.0; chưa ký Authenticode vì không có chứng chỉ. Manifest/hash không thay thế chữ ký nhà phát hành.
+
+SOURCE: app.py (GUI/editor), engine.py (FFmpeg/API/kiểm tra nguồn), captions.py (VAD/Whisper/căn transcript/checkpoint). Mã và binary không lấy từ bộ crack.
+
+https://developers.openai.com/api/docs/guides/speech-to-text
+https://github.com/ggml-org/whisper.cpp
+https://ffmpeg.org/ffmpeg.html

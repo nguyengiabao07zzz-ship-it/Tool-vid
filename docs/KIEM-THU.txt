@@ -1,0 +1,23 @@
+KIỂM THỬ 0.2 — 28/11/2026
+
+17 kiểm thử tích hợp/hồi quy:
+1. Cắt/bỏ tiếng: kiểm tra thời lượng và stream.
+2. MP3/WAV: có audio, không có video.
+3. Nhạc lặp và SRT tiếng Việt: đủ thời lượng và stream.
+4. Tạo/gắn SRT với transcript giả lập: giữ đúng mốc anchor.
+5. Từ chối khoảng cắt sai.
+6. Hủy tác vụ.
+7. Xuất nhiều lần không ghi đè, nguồn có dấu/chấm/khoảng trắng.
+8. Audio-only + burn MP4: từ chối, API không được gọi.
+9. Kích thước 321x241 xuất thành 322x242.
+10. Mix âm lớn, nhạc volume=2: đỉnh mẫu sau giải mã <1.001.
+11. Căn transcript giữ khoảng lặng giữa các anchor.
+12. Transcript không liên quan bị từ chối căn mốc.
+13. SRT đảo mốc bị từ chối.
+14. 429 thử lại; hết số dư dừng ngay (giả lập).
+15. Lỗi phần thứ hai: chạy lại dùng cache phần thứ nhất, không gọi lại phần đó.
+16. Whisper nhận giọng nói tổng hợp thật, xuất SRT.
+17. Giọng thật tổng hợp có 2 giây lặng đầu và nghỉ giữa câu: giữ mốc đầu và khoảng nghỉ >2 giây.
+
+Video/audio/VAD/Whisper: chạy thật. API trả phí: chưa chạy thật do không có key. Mốc là theo vùng tiếng nói, không phải forced alignment từng từ; vẫn cần nghe/rà lại.
+Kết quả EXE sau giải nén gói phát hành vào thư mục mới được ghi riêng tại RELEASE-VALIDATION.json.

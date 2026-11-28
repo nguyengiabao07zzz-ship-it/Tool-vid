@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "ffmpeg-9.1-essentials",
+      "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "archive": true,
+      "files": {
+        "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe": "tools/ffmpeg.exe",
+        "ffmpeg-9.1-essentials_build/bin/ffprobe.exe": "tools/ffprobe.exe",
+        "ffmpeg-9.1-essentials_build/LICENSE": "tools/LICENSE",
+        "ffmpeg-9.1-essentials_build/README.txt": "tools/README.txt"
+      }
+    },
+    {
+      "name": "whisper-cpp-1.8.2-x64",
+      "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.8.2/whisper-bin-x64.zip",
+      "sha256": "b1514ebc099765e39fa37eb780b92a140a94c86bb0b3b3d98226b38825979732",
+      "archive": true,
+      "files": {
+        "Release/whisper-cli.exe": "tools/whisper/whisper-cli.exe",
+        "Release/vad-speech-segments.exe": "tools/whisper/vad-speech-segments.exe",
+        "Release/ggml-base.dll": "tools/whisper/ggml-base.dll",
+        "Release/ggml-cpu.dll": "tools/whisper/ggml-cpu.dll",
+        "Release/ggml.dll": "tools/whisper/ggml.dll",
+        "Release/whisper.dll": "tools/whisper/whisper.dll",
+        "Release/SDL2.dll": "tools/whisper/SDL2.dll"
+      }
+    },
+    {
+      "name": "whisper-base-multilingual",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+      "destination": "tools/whisper/ggml-base.bin"
+    },
+    {
+      "name": "silero-vad-5.1.2",
+      "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin",
+      "sha256": "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf",
+      "destination": "tools/whisper/ggml-silero-v5.1.2.bin"
+    }
+  ]
+}
