@@ -1,6 +1,13 @@
-VIDEO STUDIO CÁ NHÂN 0.3
+VIDEO STUDIO CÁ NHÂN 0.4
 
 Giải nén TOÀN BỘ ZIP, mở Start.cmd. Launcher kiểm tra đủ thành phần rồi mở EXE. Không chép riêng EXE: cần _internal/, tools/ và model. Không cần cài Python khi dùng EXE đầy đủ. Có thể kiểm tra checksum bằng .\Validate-Package.ps1 -FullHash trong PowerShell.
+
+REVIEW PHIM
+Chọn video nguồn và nhập Gemini API key trong tab Gemini và đầu ra nếu dùng AI. Bấm AI tìm cảnh, chọn một đề xuất rồi bấm Dùng đề xuất. Phim dài được phân tích theo các đoạn mẫu; dùng mốc đầu/cuối để kiểm tra vùng cụ thể. Bạn cũng có thể thêm cảnh thủ công và chọn tệp giọng đọc có sẵn.
+Sửa mốc, lời kể và thứ tự cảnh. Bấm Lưu dự án để lưu timeline. Bấm Tạo giọng & xuất MP4 để dựng video và SRT. Xem README.md để biết thêm về cách căn thời gian, giọng đọc và CLI.
+
+TẠO ẢNH / VIDEO AI
+Nhập Gemini API key, prompt và tùy chọn ảnh tham chiếu. Có thể lưu preset và thêm nhiều biến thể. Bấm chạy hàng đợi để sinh từng tệp. Khi mở lại, chạy hàng đợi để lấy tiếp kết quả của job đã có ID Gemini. Tạm dừng trong app không hủy yêu cầu đã gửi cho Gemini.
 
 MEDIA
 Thêm tệp, chọn tác vụ, nhập khoảng cắt bằng giây; để trống điểm cuối để lấy hết. MP4 hỗ trợ bỏ tiếng, nhạc nền lặp và SRT UTF-8. Bộ trộn có limiter; kích thước lẻ được pad lên số chẵn để H.264 xuất được.
@@ -21,16 +28,15 @@ Chữ đã gắn sẵn vào video nguồn vẫn còn; tool không sửa/xóa l�
 Meta Muse dùng key Meta Model API tại dev.meta.ai, Gemini dùng key Google AI Studio, OpenAI dùng key OpenAI API. Không nhập mật khẩu/cookie website. Đổi dịch vụ sẽ đổi sang key riêng trong phiên. Model có thể sửa theo quyền tài khoản; xem README.md.
 
 TIẾP TỤC SAU LỖI
-.caption-cache trong thư mục xuất lưu fingerprint nguồn/thiết lập, mốc local và transcript đã nhận của từng phần. Chạy lại cùng nguồn, cùng thư mục xuất và thiết lập phụ đề sẽ dùng lại phần đã hoàn tất, kể cả sau khi đóng app. Hàng đợi GUI chưa tự lưu; cần thêm lại nguồn khi mở lại app.
+.caption-cache trong thư mục xuất lưu fingerprint nguồn/thiết lập, mốc local và transcript đã nhận của từng phần. Chạy lại cùng nguồn, cùng thư mục xuất và thiết lập phụ đề sẽ dùng lại phần đã hoàn tất, kể cả sau khi đóng app. Hàng đợi hậu kỳ cần thêm lại nguồn khi mở app. Hàng đợi tạo ảnh/video AI có lưu riêng.
 429/5xx: tối đa 3 lần gửi, chờ Retry-After/backoff. Hết hạn mức hoặc 4xx khác: dừng ngay. Mạng/timeout không rõ kết quả: không tự gửi lại để tránh tính phí lặp; chủ động bấm Chạy để tiếp tục. Không thể bảo đảm nhà cung cấp không tính phí yêu cầu đã xử lý nhưng mất phản hồi.
 Key giữ trong phiên, không lưu vào preset/cache. Transcript được lưu cục bộ; xóa cache khi không cần tiếp tục.
 
 KIỂM THỬ/GIỚI HẠN
 Xem KIEM-THU.txt và RELEASE-VALIDATION.json. Nhận giọng nói local và rendering đã chạy thật. API trả phí chưa thử vì chưa có key; lỗi/retry được giả lập.
-Chưa có tạo ảnh/video AI, ONNX tách vocal, xóa watermark hay ghép nhiều clip.
-EXE có thông tin sản phẩm và FileVersion 0.3.0.0; chưa ký Authenticode vì không có chứng chỉ. Manifest/hash không thay thế chữ ký nhà phát hành.
+EXE có thông tin sản phẩm và FileVersion 0.4.0.0; chưa ký Authenticode. Manifest/hash không thay thế chữ ký nhà phát hành.
 
-SOURCE: app.py (GUI/editor), engine.py (FFmpeg/kiểm tra nguồn), captions.py (VAD/Whisper/checkpoint), subtitle_layout.py (preset/ASS), ai_providers.py (API chính thức). Mã và binary không lấy từ bộ crack.
+SOURCE: app.py (GUI/editor), engine.py (FFmpeg/kiểm tra nguồn), captions.py (VAD/Whisper/checkpoint), subtitle_layout.py (preset/ASS), ai_providers.py (API phụ đề), review_*.py (review phim), creator*.py (tạo ảnh/video). Mã và binary không lấy từ bộ crack.
 
 https://developers.openai.com/api/docs/guides/speech-to-text
 https://github.com/ggml-org/whisper.cpp

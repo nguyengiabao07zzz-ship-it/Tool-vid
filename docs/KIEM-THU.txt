@@ -1,4 +1,4 @@
-KIỂM THỬ 0.3 — 28/11/2026
+KIỂM THỬ 0.4
 
 Các kiểm thử tích hợp/hồi quy trong tests/test_studio.py:
 1. Cắt/bỏ tiếng: kiểm tra thời lượng và stream.
@@ -21,5 +21,7 @@ Các kiểm thử tích hợp/hồi quy trong tests/test_studio.py:
 
 tests/test_layout_ai.py kiểm tra thêm: đoạn dài video dọc tối đa hai dòng và giữ chữ, tỉ lệ cỡ chữ, xoay video, chặn ASS override từ transcript, giữ khoảng lặng, giới hạn cỡ chữ, định dạng multipart Meta, header/key Gemini, kiểm tra whitelist đề xuất AI và phân biệt checkpoint giữa các dịch vụ.
 
+tests/test_review_render.py dùng FFmpeg thật để kiểm tra preview, thứ tự cảnh, video dọc, tiếng đọc, nhạc và mốc SRT. tests/test_review_ai.py dùng Gemini giả lập để kiểm tra ánh xạ thời gian, giới hạn khoảng cảnh, WAV và lỗi mạng. tests/test_creator.py kiểm tra biến thể, cấu trúc request, tiếp tục job bằng ID và tránh gửi lặp khi kết quả POST chưa rõ.
+
 Video/audio/VAD/Whisper: chạy thật. API trả phí: chưa chạy thật do không có key. Mốc gốc theo vùng tiếng nói; câu nhỏ được ước lượng theo độ dài chữ, chưa phải forced alignment từng từ. Cần nghe/rà lại. API tests dùng phản hồi giả lập, không chứng minh chất lượng nhận dạng hoặc bố cục thực tế của nhà cung cấp.
-Kết quả EXE sau giải nén gói phát hành vào thư mục mới được ghi riêng tại RELEASE-VALIDATION.json.
+Kết quả mở các cửa sổ Review phim và Creator bằng EXE sau khi giải nén gói phát hành, cùng kiểm tra cắt video, được ghi trong RELEASE-VALIDATION.json.

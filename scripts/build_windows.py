@@ -33,7 +33,8 @@ def main():
     shutil.copytree(work/'dist'/'VideoStudio',package)
     for name in ['tools','licenses','docs','tests']:
         shutil.copytree(ROOT/name,package/name,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
-    for name in ['app.py','engine.py','captions.py','subtitle_layout.py','ai_providers.py','version.py','Start.cmd','Start.ps1','Validate-Package.ps1','README.md','THIRD-PARTY.md']:
+    source_files = [path.name for path in sorted(ROOT.glob('*.py'))]
+    for name in [*source_files,'Start.cmd','Start.ps1','Validate-Package.ps1','README.md','THIRD-PARTY.md']:
         shutil.copyfile(ROOT/name,package/name)
     manifest={p.relative_to(package).as_posix():file_hash(p) for p in package.rglob('*') if p.is_file()}
     (package/'SHA256.json').write_text(json.dumps(manifest,indent=2),encoding='utf8')

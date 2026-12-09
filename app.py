@@ -15,10 +15,16 @@ class App(tk.Tk):
         super().__init__();self.title(f'Video Studio Cá Nhân • {__version__}');self.geometry('1120x860');self.minsize(940,760)
         self.messages=queue.Queue();self.jobs=[];self.running=False;self.cancel=threading.Event();self.protocol('WM_DELETE_WINDOW',self.close);self.caption_mode=tk.StringVar(value='API + căn mốc Whisper local')
         self.output=tk.StringVar(value=str(ROOT/'exports'));self.operation=tk.StringVar(value='Xuất video MP4');self.start=tk.StringVar(value='0');self.end=tk.StringVar();self.music=tk.StringVar();self.subtitles=tk.StringVar();self.mute=tk.BooleanVar();self.volume=tk.StringVar(value='0.20');self.font=tk.StringVar(value='22');self.burn=tk.BooleanVar();self.key=tk.StringVar();self.language=tk.StringVar(value='vi');self.model=tk.StringVar(value='gpt-transcribe');self.status=tk.StringVar(value='Sẵn sàng • xử lý tại máy; API chỉ chạy khi chọn tạo phụ đề.')
+        self.review_window = None
+        self.creator_window = None
         self.provider=tk.StringVar(value=PROVIDERS['openai'][0]);self.active_provider='openai';self.session_keys={};self.layout_model=tk.StringVar(value=PROVIDERS['openai'][2]);self.preset=tk.StringVar(value=PRESETS['auto']);self.preview_folder=tempfile.TemporaryDirectory(prefix='studio-ui-');self.busy=False
         style=ttk.Style();style.theme_use('clam');style.configure('.',font=('Segoe UI',10));style.configure('TButton',padding=7);style.configure('Title.TLabel',font=('Segoe UI',21,'bold'));style.configure('Hint.TLabel',foreground='#586576');style.configure('Treeview',rowheight=30);style.configure('Accent.TButton',background='#2563eb',foreground='white');self.configure(bg='#f4f7fb')
         shell=ttk.Frame(self,padding=20);shell.pack(fill='both',expand=True)
         ttk.Label(shell,text='Video Studio Cá Nhân',style='Title.TLabel').pack(anchor='w');ttk.Label(shell,text='Cắt video · xử lý âm thanh · phụ đề · hàng đợi',style='Hint.TLabel').pack(anchor='w',pady=(2,14))
+        workspaces = ttk.Frame(shell)
+        workspaces.pack(fill='x', pady=(0, 8))
+        ttk.Button(workspaces, text='Review phim…', style='Accent.TButton', command=self.open_review).pack(side='left', padx=(0, 6))
+        ttk.Button(workspaces, text='Tạo ảnh / video AI…', command=self.open_creator).pack(side='left')
         bar=ttk.Frame(shell);bar.pack(fill='x');ttk.Button(bar,text='+ Thêm media',command=self.add).pack(side='left');ttk.Button(bar,text='Xóa mục đã chọn',command=self.remove).pack(side='left',padx=8);ttk.Button(bar,text='Đưa về hàng chờ',command=self.reset_selected).pack(side='left',padx=(0,8));ttk.Button(bar,text='Xem / sửa SRT',command=self.edit_srt).pack(side='left');ttk.Button(bar,text='Mở thư mục xuất',command=self.open_output).pack(side='right')
         self.tree=ttk.Treeview(shell,columns=('name','preset','state','progress'),show='headings',height=6,selectmode='extended')
         for name,label,width in [('name','Tệp nguồn',440),('preset','Preset phụ đề',230),('state','Trạng thái',150),('progress','Tiến độ',100)]:self.tree.heading(name,text=label);self.tree.column(name,width=width)
@@ -47,6 +53,23 @@ class App(tk.Tk):
         self.session_keys[self.active_provider]=self.key.get()
         self.active_provider=next(k for k,v in PROVIDERS.items() if v[0]==self.provider.get())
         self.key.set(self.session_keys.get(self.active_provider,''));self.model.set(PROVIDERS[self.active_provider][1]);self.layout_model.set(PROVIDERS[self.active_provider][2])
+
+    def open_review(self):
+        from review_ui import ReviewWindow
+
+        if self.review_window is not None and self.review_window.winfo_exists():
+            self.review_window.lift()
+            return
+        try:
+            source = self.selected_job()['source']
+        except ValueError:
+            source = ''
+        self.review_window = ReviewWindow(self, source)
+
+    def open_creator(self):
+        from creator import open_creator
+
+        self.creator_window = open_creator(self)
 
     def apply_preset(self):
         if self.running or self.busy:return
@@ -225,11 +248,17 @@ class App(tk.Tk):
             self.operation.set({'video':'Xuất video MP4','mp3':'Tách âm thanh MP3','wav':'Tách âm thanh WAV','srt':'Tạo phụ đề SRT'}[s.operation]);self.start.set(str(s.start));self.end.set('' if s.end is None else str(s.end));self.music.set(s.music);self.subtitles.set(s.subtitles);self.mute.set(s.mute);self.volume.set(str(s.music_volume));self.font.set(str(s.font_size));self.burn.set(s.burn_generated);self.language.set(s.language);self.model.set(s.model)
         except Exception as exc:messagebox.showerror('Không mở được thiết lập',str(exc))
     def close(self):
+        if self.review_window is not None and self.review_window.winfo_exists() and not self.review_window.close():
+            return
+        if self.creator_window is not None and self.creator_window.winfo_exists():
+            self.creator_window.close()
         if self.running or self.busy:
-            self.stop();self.after(200,self.close_when_idle)
-        else:self.destroy()
+            self.stop()
+        self.close_when_idle()
     def close_when_idle(self):
-        if self.running or self.busy:self.after(200,self.close_when_idle)
+        windows = (self.review_window, self.creator_window)
+        if self.running or self.busy or any(window is not None and window.winfo_exists() for window in windows):
+            self.after(200,self.close_when_idle)
         else:self.destroy()
 
 if __name__=='__main__':
@@ -239,9 +268,21 @@ if __name__=='__main__':
         result={}
         try:
             validate_bundle(True)
-            root=App();root.withdraw();root.update_idletasks();result['tk']=root.tk.call('info','patchlevel');root.destroy()
             with tempfile.TemporaryDirectory(prefix='studio-self-test-') as folder:
                 folder=pathlib.Path(folder);source=folder/'sample.mp4';cancel=threading.Event()
+                os.environ['LOCALAPPDATA'] = str(folder / 'appdata')
+                root = App()
+                root.withdraw()
+                try:
+                    root.open_review()
+                    root.review_window.withdraw()
+                    root.open_creator()
+                    root.creator_window.withdraw()
+                    root.update_idletasks()
+                    result['tk'] = root.tk.call('info', 'patchlevel')
+                    result['workspaces'] = [root.review_window.title(), root.creator_window.title()]
+                finally:
+                    root.destroy()
                 run_ffmpeg(['-f','lavfi','-i','color=c=blue:s=320x240:r=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t',1,'-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',source],1,cancel,lambda p:None)
                 paths=process_media(source,folder/'exports',Settings(start=.2,end=.8,mute=True),cancel,lambda p:None)
                 info=probe(paths[0]);result['duration']=duration(info);result['has_audio']=any(s['codec_type']=='audio' for s in info['streams']);result['ok']=abs(result['duration']-.6)<.15 and not result['has_audio']
