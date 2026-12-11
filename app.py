@@ -17,6 +17,7 @@ class App(tk.Tk):
         self.output=tk.StringVar(value=str(ROOT/'exports'));self.operation=tk.StringVar(value='Xuất video MP4');self.start=tk.StringVar(value='0');self.end=tk.StringVar();self.music=tk.StringVar();self.subtitles=tk.StringVar();self.mute=tk.BooleanVar();self.volume=tk.StringVar(value='0.20');self.font=tk.StringVar(value='22');self.burn=tk.BooleanVar();self.key=tk.StringVar();self.language=tk.StringVar(value='vi');self.model=tk.StringVar(value='gpt-transcribe');self.status=tk.StringVar(value='Sẵn sàng • xử lý tại máy; API chỉ chạy khi chọn tạo phụ đề.')
         self.review_window = None
         self.creator_window = None
+        self.dubbing_window = None
         self.provider=tk.StringVar(value=PROVIDERS['openai'][0]);self.active_provider='openai';self.session_keys={};self.layout_model=tk.StringVar(value=PROVIDERS['openai'][2]);self.preset=tk.StringVar(value=PRESETS['auto']);self.preview_folder=tempfile.TemporaryDirectory(prefix='studio-ui-');self.busy=False
         style=ttk.Style();style.theme_use('clam');style.configure('.',font=('Segoe UI',10));style.configure('TButton',padding=7);style.configure('Title.TLabel',font=('Segoe UI',21,'bold'));style.configure('Hint.TLabel',foreground='#586576');style.configure('Treeview',rowheight=30);style.configure('Accent.TButton',background='#2563eb',foreground='white');self.configure(bg='#f4f7fb')
         shell=ttk.Frame(self,padding=20);shell.pack(fill='both',expand=True)
@@ -25,6 +26,7 @@ class App(tk.Tk):
         workspaces.pack(fill='x', pady=(0, 8))
         ttk.Button(workspaces, text='Review phim…', style='Accent.TButton', command=self.open_review).pack(side='left', padx=(0, 6))
         ttk.Button(workspaces, text='Tạo ảnh / video AI…', command=self.open_creator).pack(side='left')
+        ttk.Button(workspaces, text='Lồng tiếng Việt…', command=self.open_dubbing).pack(side='left', padx=6)
         bar=ttk.Frame(shell);bar.pack(fill='x');ttk.Button(bar,text='+ Thêm media',command=self.add).pack(side='left');ttk.Button(bar,text='Xóa mục đã chọn',command=self.remove).pack(side='left',padx=8);ttk.Button(bar,text='Đưa về hàng chờ',command=self.reset_selected).pack(side='left',padx=(0,8));ttk.Button(bar,text='Xem / sửa SRT',command=self.edit_srt).pack(side='left');ttk.Button(bar,text='Mở thư mục xuất',command=self.open_output).pack(side='right')
         self.tree=ttk.Treeview(shell,columns=('name','preset','state','progress'),show='headings',height=6,selectmode='extended')
         for name,label,width in [('name','Tệp nguồn',440),('preset','Preset phụ đề',230),('state','Trạng thái',150),('progress','Tiến độ',100)]:self.tree.heading(name,text=label);self.tree.column(name,width=width)
@@ -70,6 +72,19 @@ class App(tk.Tk):
         from creator import open_creator
 
         self.creator_window = open_creator(self)
+
+    def open_dubbing(self):
+        from dubbing_ui import DubbingWindow
+
+        if self.dubbing_window is not None and self.dubbing_window.winfo_exists():
+            self.dubbing_window.deiconify()
+            self.dubbing_window.lift()
+            return
+        try:
+            source = self.selected_job()['source']
+        except ValueError:
+            source = ''
+        self.dubbing_window = DubbingWindow(self, source)
 
     def apply_preset(self):
         if self.running or self.busy:return
@@ -248,6 +263,8 @@ class App(tk.Tk):
             self.operation.set({'video':'Xuất video MP4','mp3':'Tách âm thanh MP3','wav':'Tách âm thanh WAV','srt':'Tạo phụ đề SRT'}[s.operation]);self.start.set(str(s.start));self.end.set('' if s.end is None else str(s.end));self.music.set(s.music);self.subtitles.set(s.subtitles);self.mute.set(s.mute);self.volume.set(str(s.music_volume));self.font.set(str(s.font_size));self.burn.set(s.burn_generated);self.language.set(s.language);self.model.set(s.model)
         except Exception as exc:messagebox.showerror('Không mở được thiết lập',str(exc))
     def close(self):
+        if self.dubbing_window is not None and self.dubbing_window.winfo_exists() and not self.dubbing_window.close():
+            return
         if self.review_window is not None and self.review_window.winfo_exists() and not self.review_window.close():
             return
         if self.creator_window is not None and self.creator_window.winfo_exists():
@@ -256,7 +273,7 @@ class App(tk.Tk):
             self.stop()
         self.close_when_idle()
     def close_when_idle(self):
-        windows = (self.review_window, self.creator_window)
+        windows = (self.review_window, self.creator_window, self.dubbing_window)
         if self.running or self.busy or any(window is not None and window.winfo_exists() for window in windows):
             self.after(200,self.close_when_idle)
         else:self.destroy()
@@ -278,9 +295,11 @@ if __name__=='__main__':
                     root.review_window.withdraw()
                     root.open_creator()
                     root.creator_window.withdraw()
+                    root.open_dubbing()
+                    root.dubbing_window.withdraw()
                     root.update_idletasks()
                     result['tk'] = root.tk.call('info', 'patchlevel')
-                    result['workspaces'] = [root.review_window.title(), root.creator_window.title()]
+                    result['workspaces'] = [root.review_window.title(), root.creator_window.title(), root.dubbing_window.title()]
                 finally:
                     root.destroy()
                 run_ffmpeg(['-f','lavfi','-i','color=c=blue:s=320x240:r=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t',1,'-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',source],1,cancel,lambda p:None)

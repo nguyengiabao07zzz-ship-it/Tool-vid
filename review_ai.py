@@ -244,7 +244,8 @@ def propose_reviews(video_path, start, end, target_seconds, key, cancel, progres
     return candidates
 
 
-def tts(text, destination, key, cancel, *, model=DEFAULT_TTS_MODEL, voice=DEFAULT_VOICE):
+def tts(text, destination, key, cancel, *, model=DEFAULT_TTS_MODEL, voice=DEFAULT_VOICE,
+        style='Giọng kể phim tiếng Việt rõ chữ, tự nhiên, nhịp vừa, hơi kịch tính.'):
     """Synthesize a single narration line and atomically publish a verified PCM WAV."""
     try:
         text = _text(text, 3000)
@@ -263,7 +264,7 @@ def tts(text, destination, key, cancel, *, model=DEFAULT_TTS_MODEL, voice=DEFAUL
             'model': model,
             'input': [{'type': 'user_input', 'content': [{
                 'type': 'text', 'text': text,
-                'annotations': [{'type': 'speech_metadata', 'style': 'Giọng kể phim tiếng Việt rõ chữ, tự nhiên, nhịp vừa, hơi kịch tính.'}],
+                'annotations': [{'type': 'speech_metadata', 'style': style}],
             }]}],
             'response_format': {'type': 'audio', 'mime_type': 'audio/wav', 'sample_rate': 24000},
             'generation_config': {'speech_config': [{'voice': voice}]},

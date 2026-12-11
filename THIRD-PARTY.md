@@ -10,6 +10,8 @@ The application code was written independently. No application code, prompt coll
 | Whisper multilingual base model | ggerganov/whisper.cpp on Hugging Face | See upstream model; downloaded by hash |
 | Silero VAD 5.1.2 | ggml-org/whisper-vad on Hugging Face | MIT, `licenses/Silero-VAD.txt` |
 | PyInstaller 6.22.3 | PyPI | GPL with bootloader exception; build dependency |
+| MRX dialogue/music/effects separator | MERL [Cocktail Fork Separation](https://github.com/merlresearch/cocktail-fork-separation), [audiojs ONNX export](https://huggingface.co/audiojs/mrx) | MIT upstream; optional model downloaded by pinned SHA-256 in `dubbing_separation.py` |
+| NumPy / ONNX Runtime | PyPI, pinned in `dubbing_separation.py` | BSD 3-Clause / MIT; optional dependencies installed into a separate local environment |
 
 Exact download URLs and SHA-256 checksums are in `dependencies.lock.json`. The downloader verifies archives/models before installation and extracts only the selected members. Large dependencies are not committed to Git.
 

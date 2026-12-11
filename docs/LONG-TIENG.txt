@@ -1,0 +1,22 @@
+LỒNG TIẾNG VIỆT CHO PHIM TIẾNG TRUNG
+
+1. Mở Video Studio > Lồng tiếng Việt. Chọn phim nguồn có track thoại tiếng Trung.
+2. Nhập Gemini API key. Chọn SRT Trung nếu đã có mốc chính xác. Để trống để Whisper nhận diện tại máy.
+3. Bấm Nhận diện và dịch. Kiểm tra từng câu, chỉnh mốc và lời Việt nếu cần. Chọn giọng Gemini mặc định hoặc chọn giọng riêng cho từng câu. Lưu lời dịch để sửa tiếp lần sau.
+4. Trong Tách nền và đầu ra, để trống Track nền đã tách để dùng MRX. Nếu có track nhạc và hiệu ứng sạch (M&E), chọn tệp đó. Tệp nền phải bắt đầu từ giây 0, dài bằng phim và đã loại thoại gốc.
+5. Bấm Tạo giọng và xuất MP4. Mở bản xuất để kiểm tra âm thanh. SRT tiếng Việt nằm cạnh MP4.
+
+CÀI TÁCH NỀN TỰ ĐỘNG (một lần)
+Cài Python 3.12 x64 từ https://www.python.org/downloads/ nếu máy chưa có. Khi cài Python, giữ tùy chọn Python Launcher. Giải nén toàn bộ gói Video Studio. Trong ứng dụng, mở Tách nền và đầu ra > Cài bộ tách nền. Tool tải model MRX và cài NumPy/ONNX Runtime vào môi trường riêng.
+Cũng có thể mở PowerShell ở thư mục chứa Start.cmd rồi chạy:
+    py -3.12 dubbing_separation.py --install
+Nếu không có Python Launcher, chọn đường dẫn đến Python 3.12 x64 trong ô Python để cài. Với track M&E có sẵn, bạn có thể chạy mà không cài bộ tách nền.
+
+MỐC THOẠI VÀ CHẤT LƯỢNG NỀN
+Mốc Whisper là ước lượng. Dùng SRT Trung đã rà để giữ chính xác mốc theo phụ đề. Các mục thoại chồng thời gian được ghép thành một khoảng để phù hợp với track đọc nối tiếp. Tool đặt giọng theo mốc tuyệt đối và tăng tốc khi cần mà giữ cao độ. Nếu giọng dài quá mức có thể căn, rút ngắn lời hoặc nới mốc rồi xuất lại.
+MRX nhận diện nhóm thoại, nhạc và hiệu ứng từ bản trộn. Chất lượng thay đổi theo nguồn: đôi khi âm thoại còn sót hoặc tiếng nền thay đổi. Track M&E gốc thường cho kết quả tốt nhất. Bản xuất chỉ trộn track nền đã chọn/tách và giọng Việt.
+Whisper, tách nền và dựng video xử lý tại máy. Gemini nhận văn bản để dịch và tạo giọng. Yêu cầu có thể tính phí. Lời dịch, giọng và track nền đã xử lý được dùng lại từ thư mục .dub-cache trong thư mục xuất. Key không được lưu trong dự án hay cache.
+
+MRX (MIT) — Darius Petermann, Gordon Wichern, Zhong-Qiu Wang, Jonathan Le Roux / MERL.
+https://github.com/merlresearch/cocktail-fork-separation
+Bản ONNX int8 do audiojs xuất: https://huggingface.co/audiojs/mrx

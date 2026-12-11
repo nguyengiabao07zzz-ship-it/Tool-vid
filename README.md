@@ -1,12 +1,12 @@
 # Video Studio Cá Nhân
 
-Ứng dụng Windows để dựng review phim, tạo ảnh/video AI, cắt video, xử lý âm thanh và làm phụ đề. Source chính được duy trì trên nhánh `main`; các bản phát hành nằm trong **[Releases](https://github.com/nguyengiabao07zzz-ship-it/Tool-vid/releases)**.
+Ứng dụng Windows để lồng tiếng Việt cho phim tiếng Trung, dựng review, tạo ảnh/video AI và làm hậu kỳ. Source chính được duy trì trên nhánh `main`; các bản phát hành nằm trong **[Releases](https://github.com/nguyengiabao07zzz-ship-it/Tool-vid/releases)**.
 
 ## Dùng ứng dụng
 
 1. Tải ZIP Windows ở Releases, không tải riêng EXE.
 2. Giải nén toàn bộ vào thư mục mới, mở `Start.cmd`.
-3. Chọn **Review phim**, **Tạo ảnh / video AI**, hoặc thêm media để dùng hàng đợi hậu kỳ.
+3. Chọn **Lồng tiếng Việt**, **Review phim**, **Tạo ảnh / video AI**, hoặc thêm media để dùng hàng đợi hậu kỳ.
 
 ZIP có sẵn runtime Python, FFmpeg/FFprobe, Whisper và model. Không cần cài Python để dùng EXE. Launcher kiểm tra đủ thành phần; có thể chạy `Validate-Package.ps1 -FullHash` để đối chiếu checksum.
 
@@ -47,7 +47,14 @@ Mở **Tạo ảnh / video AI**, nhập prompt, chọn model và tỉ lệ, rồ
 
 Chọn 1–2 job chạy cùng lúc rồi bấm chạy. Tool lưu ID Gemini và tự ghi file vào thư mục xuất. Khi tạm dừng hoặc mở lại app, chạy hàng đợi sẽ lấy tiếp kết quả của job đã có ID. Tạo nội dung dùng Gemini Interactions ở chế độ nền để khôi phục được tác vụ, nên prompt/ảnh được gửi và yêu cầu được lưu theo quy định của [Gemini Interactions](https://aistudio.google.com/docs/interactions-overview). API có thể tính phí. Cửa sổ Creator xuất từng ảnh/clip riêng.
 
-ONNX tách giọng/nhạc, tải nguồn bằng yt-dlp và theo dõi một thư mục bên ngoài hiện chưa có trong bản này.
+## Lồng tiếng Việt cho phim tiếng Trung
+
+1. Mở **Lồng tiếng Việt**, chọn video trên máy và nhập Gemini API key. Bấm **Nhận diện và dịch**. Whisper nhận thoại tiếng Quan Thoại tại máy. Nếu đã có SRT tiếng Trung, chọn tệp để dùng mốc SRT.
+2. Rà hai cột thoại Trung và Việt. Chọn giọng AI mặc định hoặc vào từng câu để đổi giọng, sửa lời và sửa mốc. **Lưu lời dịch** để mở lại dự án.
+3. Trong **Tách nền và đầu ra**, bấm **Cài bộ tách nền…** một lần trên máy có Python 3.12 x64. Model MRX ONNX chạy trên máy và dựng track nhạc/hiệu ứng. Nếu có tệp M&E sạch cùng thời lượng với phim, chọn trực tiếp tệp đó.
+4. Bấm **Tạo giọng và xuất MP4**. Tool căn từng câu theo khoảng thoại và xuất SRT tiếng Việt bên cạnh video. Video dùng phần hình của nguồn và track tiếng đã lồng. Nếu một câu quá dài, tool chỉ rõ số câu để sửa lời hoặc mốc.
+
+Với nguồn đã trộn, MRX có thể để sót thoại hoặc làm thay đổi một phần nhạc/hiệu ứng. Có thể dùng track M&E gốc để giữ nền tốt hơn. Whisper chạy tại máy; Gemini chỉ nhận nội dung văn bản để dịch và tạo giọng. Xem [hướng dẫn cài đặt và sử dụng](docs/LONG-TIENG.txt).
 
 ## Tạo phụ đề đẹp hơn
 
@@ -104,6 +111,7 @@ Build chạy toàn bộ kiểm thử, đóng gói bằng PyInstaller, tạo mani
 | `ai_providers.py` | Adapter API chính thức và kiểm tra đề xuất bố cục |
 | `review_*.py` | Dự án review, phân tích và tạo giọng, timeline FFmpeg, giao diện và CLI |
 | `creator*.py` | Sinh ảnh/video, lưu preset và khôi phục hàng đợi Gemini |
+| `dubbing*.py` | Nhận diện, dịch, tách nền và dựng thoại Việt theo mốc |
 | `version.py` | Phiên bản dùng chung cho giao diện và metadata EXE |
 | `scripts/` | Tải phụ thuộc và build/phát hành |
 | `tests/` | Kiểm thử hồi quy và fixture tổng hợp |

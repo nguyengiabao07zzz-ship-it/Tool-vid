@@ -1,6 +1,9 @@
-VIDEO STUDIO CÁ NHÂN 0.4
+VIDEO STUDIO CÁ NHÂN 0.5
 
 Giải nén TOÀN BỘ ZIP, mở Start.cmd. Launcher kiểm tra đủ thành phần rồi mở EXE. Không chép riêng EXE: cần _internal/, tools/ và model. Không cần cài Python khi dùng EXE đầy đủ. Có thể kiểm tra checksum bằng .\Validate-Package.ps1 -FullHash trong PowerShell.
+
+LỒNG TIẾNG VIỆT
+Mở Lồng tiếng Việt, chọn phim tiếng Trung và dùng Whisper hoặc SRT Trung để lấy thoại. Nhập Gemini API key để dịch và tạo giọng. Rà mốc từng câu, chọn giọng và xuất MP4/SRT. Chế độ tự tách nền MRX yêu cầu cài thành phần riêng bằng Python 3.12 x64. Xem LONG-TIENG.txt để biết cách cài và dùng track nền có sẵn.
 
 REVIEW PHIM
 Chọn video nguồn và nhập Gemini API key trong tab Gemini và đầu ra nếu dùng AI. Bấm AI tìm cảnh, chọn một đề xuất rồi bấm Dùng đề xuất. Phim dài được phân tích theo các đoạn mẫu; dùng mốc đầu/cuối để kiểm tra vùng cụ thể. Bạn cũng có thể thêm cảnh thủ công và chọn tệp giọng đọc có sẵn.
@@ -34,7 +37,7 @@ Key giữ trong phiên, không lưu vào preset/cache. Transcript được lưu 
 
 KIỂM THỬ/GIỚI HẠN
 Xem KIEM-THU.txt và RELEASE-VALIDATION.json. Nhận giọng nói local và rendering đã chạy thật. API trả phí chưa thử vì chưa có key; lỗi/retry được giả lập.
-EXE có thông tin sản phẩm và FileVersion 0.4.0.0; chưa ký Authenticode. Manifest/hash không thay thế chữ ký nhà phát hành.
+EXE có thông tin sản phẩm và FileVersion 0.5.0.0; chưa ký Authenticode. Manifest/hash không thay thế chữ ký nhà phát hành.
 
 SOURCE: app.py (GUI/editor), engine.py (FFmpeg/kiểm tra nguồn), captions.py (VAD/Whisper/checkpoint), subtitle_layout.py (preset/ASS), ai_providers.py (API phụ đề), review_*.py (review phim), creator*.py (tạo ảnh/video). Mã và binary không lấy từ bộ crack.
 

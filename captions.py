@@ -112,14 +112,14 @@ def chunk_bounds(seconds,silences,maximum=300):
     cuts.append(seconds)
     return list(zip(cuts,cuts[1:]))
 
-def generate(source,output,settings,start,seconds,cancel,progress,key,recognizer,aligner=local_cues):
+def generate(source,output,settings,start,seconds,cancel,progress,key,recognizer,aligner=local_cues, *, cache_root=None):
     from engine import run_ffmpeg,check_cancel
     digest=hashlib.sha256()
     with source.open('rb') as f:
         for data in iter(lambda:f.read(1024*1024),b''):check_cancel(cancel);digest.update(data)
     identity={'version':3,'source_sha256':digest.hexdigest(),'start':start,'seconds':seconds,'language':settings.language,'provider':settings.provider,'model':settings.model,'mode':settings.caption_mode,'alignment':'whisper.cpp-1.8.2-base-vad-regions-v4'}
     fingerprint=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
-    cache=output/'.caption-cache'/fingerprint;cache.mkdir(parents=True,exist_ok=True);checkpoint=cache/'checkpoint.json'
+    cache=(output/'.caption-cache' if cache_root is None else cache_root)/fingerprint;cache.mkdir(parents=True,exist_ok=True);checkpoint=cache/'checkpoint.json'
     if checkpoint.exists():
         state=json.loads(checkpoint.read_text(encoding='utf8'))
         if state.get('identity')!=identity:raise ValueError('Checkpoint không khớp nguồn/thiết lập.')

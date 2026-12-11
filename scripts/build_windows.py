@@ -26,7 +26,8 @@ def main():
     fields={'CompanyName':'Personal Software','FileDescription':'Video Studio Ca Nhan','FileVersion':'.'.join(map(str,values)),'InternalName':'VideoStudio','OriginalFilename':'VideoStudio.exe','ProductName':'Video Studio Ca Nhan','ProductVersion':__version__}
     entries=','.join(f'StringStruct({key!r},{value!r})' for key,value in fields.items())
     resource.write_text(f"VSVersionInfo(ffi=FixedFileInfo(filevers={values!r},prodvers={values!r},mask=0x3f,flags=0,OS=0x40004,fileType=1,subtype=0,date=(0,0)),kids=[StringFileInfo([StringTable('040904B0',[{entries}])]),VarFileInfo([VarStruct('Translation',[1033,1200])])])",encoding='utf8')
-    run([sys.executable,'-m','PyInstaller','--noconfirm','--onedir','--windowed','--name','VideoStudio','--version-file',resource,'--distpath',work/'dist','--workpath',work/'freeze','--specpath',work,'app.py'])
+    # The MRX worker imports these in its separate Python environment.
+    run([sys.executable,'-m','PyInstaller','--noconfirm','--onedir','--windowed','--exclude-module','numpy','--exclude-module','onnxruntime','--name','VideoStudio','--version-file',resource,'--distpath',work/'dist','--workpath',work/'freeze','--specpath',work,'app.py'])
     # A new directory every build prevents stale runtime files entering releases.
     staging=pathlib.Path(tempfile.mkdtemp(prefix='package-',dir=work))
     package=staging/f'VideoStudio-{__version__}-win-x64'
