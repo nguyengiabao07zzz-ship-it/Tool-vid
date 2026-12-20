@@ -155,10 +155,19 @@ def generate(source,output,settings,start,seconds,cancel,progress,key,recognizer
                         text=recognizer(compressed,key,settings.model,settings.language,cancel)
                         atomic_json(transcript_file,{'text':text})
                     entry=align_text(text,anchors)
-                # Reject malformed timestamps before committing a resumable result.
-                for a,b,label in entry:
-                    if not (math.isfinite(a) and math.isfinite(b) and 0<=a<b<=length+.25):raise ValueError('Whisper trả timestamp không hợp lệ.')
-                state['completed'][str(i)]=entry;atomic_json(checkpoint,state)
-            cues.extend((a+offset,min(b+offset,seconds),label) for a,b,label in entry)
+            # Also clip old checkpoints, whose timestamps may include decoder padding.
+            clipped = []
+            for a, b, label in entry:
+                if not (math.isfinite(a) and math.isfinite(b) and 0 <= a < b <= length + .25):
+                    raise ValueError('Whisper trả timestamp không hợp lệ.')
+                if a < length:
+                    clipped.append([a, min(b, length), label])
+            if state['completed'].get(str(i)) != clipped:
+                state['completed'][str(i)] = clipped
+                atomic_json(checkpoint, state)
+            for a, b, label in clipped:
+                stop = min(b + offset, end, seconds)
+                if a + offset < stop:
+                    cues.append((a + offset, stop, label))
             progress(.7*(i+1)/len(bounds))
     return cues,checkpoint

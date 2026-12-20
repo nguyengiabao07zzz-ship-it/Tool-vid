@@ -38,7 +38,7 @@ def plain(text):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]*>', '', text))).strip()
 
 
-def reflow(cues, width, height, preset='auto', font_size=22):
+def reflow(cues, width, height, preset='auto', font_size=22, *, ticks=1000):
     """Preserve words and source cue boundaries; split long cues to two lines.
 
     Sub-cue timing is proportional to text length, not measured word alignment.
@@ -55,12 +55,21 @@ def reflow(cues, width, height, preset='auto', font_size=22):
         lines = textwrap.wrap(words, width=layout['chars'], break_long_words=True,
                               break_on_hyphens=False)
         blocks = ['\n'.join(lines[i:i + 2]) for i in range(0, len(lines), 2)]
-        total = sum(len(b.replace('\n', ' ')) for b in blocks)
-        cursor = start
+        # SRT uses milliseconds, ASS centiseconds. Reserve one tick per block.
+        # If there are too few ticks, keep all words together instead of losing text.
+        first = round(start * ticks)
+        last = max(first + 1, round(end * ticks))
+        if len(blocks) > last - first:
+            blocks = [words]
+        total = sum(map(len, blocks))
+        consumed = 0
+        cursor = first
         for i, block in enumerate(blocks):
-            stop = end if i == len(blocks) - 1 else cursor + (end - start) * len(block.replace('\n', ' ')) / total
-            if stop > cursor:
-                result.append((cursor, stop, block))
+            consumed += len(block)
+            remaining = len(blocks) - i - 1
+            target = first + round((last - first) * consumed / total)
+            stop = min(last - remaining, max(cursor + 1, target))
+            result.append((cursor / ticks, stop / ticks, block))
             cursor = stop
     return result
 
@@ -95,4 +104,4 @@ Style: Default,Arial,{s['size']},&H00FFFFFF,&H00FFFFFF,&H40000000,&H70000000,0,0
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 '''
     return header + '\n'.join(f'Dialogue: 0,{ass_time(a)},{ass_time(b)},Default,,0,0,0,,{ass_text(t)}'
-                              for a, b, t in reflow(cues, width, height, preset, font_size)) + '\n'
+                              for a, b, t in reflow(cues, width, height, preset, font_size, ticks=100)) + '\n'

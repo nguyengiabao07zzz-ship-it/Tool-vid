@@ -84,7 +84,13 @@ def timestamp(seconds):
     return f'{hours:02}:{minutes:02}:{secs:02},{ms:03}'
 
 def render_srt(cues):
-    return '\n\n'.join(f'{i}\n{timestamp(a)} --> {timestamp(b)}\n{text}' for i,(a,b,text) in enumerate(cues,1))+'\n'
+    entries = []
+    for i, (start, end, text) in enumerate(cues, 1):
+        if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
+            raise ValueError('Mốc phụ đề không hợp lệ.')
+        end_ms = max(round(start * 1000) + 1, round(end * 1000))
+        entries.append(f'{i}\n{timestamp(start)} --> {timestamp(end_ms / 1000)}\n{text}')
+    return '\n\n'.join(entries) + '\n'
 
 def transcribe(audio,key,model,language,cancel):
     check_cancel(cancel)

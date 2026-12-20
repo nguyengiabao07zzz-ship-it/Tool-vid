@@ -122,6 +122,7 @@ def export_review(project, output, key, cancel, progress, status, *, model, voic
         raise ValueError('File xuất review cần có đuôi .mp4.')
     if output.exists() or output.with_suffix('.srt').exists() or output == Path(project.source).resolve():
         raise ValueError('Chọn tên đầu ra mới để giữ nguyên các tệp đã có.')
+    output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryFile(dir=output.parent):
         pass
 

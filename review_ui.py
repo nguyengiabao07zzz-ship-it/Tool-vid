@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 import uuid
 
 from engine import Cancelled
+from ui_numbers import parse_decimal
 from review_ai import DEFAULT_ANALYSIS_MODEL, DEFAULT_TTS_MODEL, DEFAULT_VOICE, propose_reviews
 from review_project import ReviewProject, Scene, export_review, load_project, save_project
 from review_render import preview_review
@@ -49,7 +50,7 @@ class SceneDialog(simpledialog.Dialog):
 
     def validate(self):
         try:
-            self.result = Scene(float(self.start.get()), float(self.end.get()), self.text.get('1.0', 'end-1c').strip(), self.voice.get().strip())
+            self.result = Scene(parse_decimal(self.start.get()), parse_decimal(self.end.get()), self.text.get('1.0', 'end-1c').strip(), self.voice.get().strip())
         except ValueError as exc:
             messagebox.showerror('Mốc cảnh hoặc lời kể chưa hợp lệ', str(exc), parent=self)
             return False
@@ -203,7 +204,7 @@ class ReviewWindow(tk.Toplevel):
 
     def project(self):
         return ReviewProject(self.source.get().strip(), tuple(self.scenes), self.ratio.get(), self.music.get().strip(),
-                             float(self.source_volume.get()), float(self.music_volume.get()), self.burn.get())
+                             parse_decimal(self.source_volume.get()), parse_decimal(self.music_volume.get()), self.burn.get())
 
     def save(self, as_new=False):
         try:
@@ -338,8 +339,8 @@ class ReviewWindow(tk.Toplevel):
             key, model = self.key.get().strip(), self.analysis_model.get().strip()
             if not key or not model:
                 raise ValueError('Nhập key và model phân tích trong tab Gemini và đầu ra.')
-            start = float(self.start.get() or 0)
-            end = float(self.end.get()) if self.end.get().strip() else None
+            start = parse_decimal(self.start.get() or '0')
+            end = parse_decimal(self.end.get()) if self.end.get().strip() else None
             target = int(self.target.get())
         except ValueError as exc:
             self.error(exc)
@@ -464,10 +465,10 @@ class ReviewWindow(tk.Toplevel):
         self.cancel.set()
         self.status.set('Đang dừng. Yêu cầu API đang gửi có thể cần chờ phản hồi.')
 
-    def close(self):
+    def close(self, *, confirmed=False):
         if self.closing:
             return True
-        if not self.confirm_discard():
+        if not confirmed and not self.confirm_discard():
             return False
         if self.running:
             self.closing = True

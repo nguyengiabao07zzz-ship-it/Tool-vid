@@ -31,14 +31,14 @@ def request_json(url, key, body, cancel, content_type='application/json', google
             return result
         except urllib.error.HTTPError as exc:
             # Never surface provider bodies: they can echo requests and secrets.
-            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
-                raise RuntimeError(f'API trả HTTP {exc.code}; kiểm tra key, model và hạn mức.') from None
             try:
                 error = json.loads(exc.read(8192)).get('error', {})
                 if error.get('code') == 'insufficient_quota':
                     raise RuntimeError('API hết hạn mức/số dư; không tự gửi lại.') from None
             except (ValueError, AttributeError):
                 pass
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise RuntimeError(f'API trả HTTP {exc.code}; kiểm tra key, model và hạn mức.') from None
             try:
                 delay = min(60, max(1, float(exc.headers.get('Retry-After', 2 ** (attempt + 1)))))
             except (TypeError, ValueError):

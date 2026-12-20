@@ -94,7 +94,13 @@ def _media_type(data):
     if data.startswith(b'RIFF') and data[8:12] == b'WEBP':
         return 'image/webp'
     if data[4:8] == b'ftyp':
-        return 'video/mp4'
+        size = int.from_bytes(data[:4], 'big')
+        # QuickTime, M4A and HEIF also have an ftyp box. Only accept MP4 brands.
+        if 16 <= size <= len(data) and size % 4 == 0 and data[8:12] in {
+            b'isom', b'iso2', b'iso3', b'iso4', b'iso5', b'iso6', b'iso7', b'iso8', b'iso9',
+            b'mp41', b'mp42', b'avc1', b'M4V ', b'dash', b'cmfc', b'cmfs',
+        }:
+            return 'video/mp4'
     return None
 
 

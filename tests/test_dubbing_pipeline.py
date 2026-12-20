@@ -12,11 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dubbing import export_dubbing, load_dub_project, save_dub_project, translated_project
 from dataclasses import replace
-from engine import probe, run_ffmpeg
+from engine import probe, run_ffmpeg, validate_bundle
 
 
 class DubbingPipelineTests(unittest.TestCase):
     def test_translate_edit_render_and_reuse_without_more_api_calls(self):
+        try:
+            validate_bundle()
+        except ValueError as exc:
+            self.skipTest(str(exc))
         with TemporaryDirectory(prefix='studio-lồng-tiếng-') as temporary:
             root = Path(temporary)
             source, background, voice = (root / name for name in ('phim.mp4', 'nhạc.wav', 'giọng.wav'))

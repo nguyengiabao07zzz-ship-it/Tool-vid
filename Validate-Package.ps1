@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 $taskManifest = Join-Path $taskRoot 'SHA256.json'
 if (-not (Test-Path -LiteralPath $taskManifest)) { throw 'Missing SHA256.json. Extract the entire ZIP package.' }
-$taskFiles = Get-Content -LiteralPath $taskManifest -Raw | ConvertFrom-Json
+$taskFiles = Get-Content -LiteralPath $taskManifest -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($taskEntry in $taskFiles.PSObject.Properties) {
     $taskPath = [IO.Path]::GetFullPath((Join-Path $taskRoot $taskEntry.Name))
     if (-not $taskPath.StartsWith($taskRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Manifest path is outside the application folder.' }

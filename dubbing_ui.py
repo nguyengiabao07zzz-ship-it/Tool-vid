@@ -3,14 +3,17 @@
 import os
 from pathlib import Path
 import queue
+from subprocess import TimeoutExpired
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 import uuid
 
-from dubbing import DialogueLine, DubProject, TTS_MODELS, VOICES, export_dubbing, load_dub_project, save_dub_project, translated_project
+from dubbing import (DialogueLine, DubProject, TTS_MODELS, VOICES, export_dubbing,
+                     load_dub_project, save_dub_project, source_timing, translated_project)
 from dubbing_language import DEFAULT_TRANSLATION_MODEL
 from engine import Cancelled
+from ui_numbers import parse_decimal
 from review_ai import DEFAULT_VOICE
 from review_ui import AUDIO, VIDEO
 
@@ -49,7 +52,7 @@ class DialogueEditor(simpledialog.Dialog):
 
     def validate(self):
         try:
-            self.result = DialogueLine(float(self.start.get()), float(self.end.get()), self.line.chinese,
+            self.result = DialogueLine(parse_decimal(self.start.get()), parse_decimal(self.end.get()), self.line.chinese,
                                        self.text.get('1.0', 'end-1c').strip(), VOICE_LABELS.get(self.voice.get(), ''))
         except ValueError as exc:
             messagebox.showerror('Câu thoại chưa hợp lệ', str(exc), parent=self)
@@ -274,10 +277,18 @@ class DubbingWindow(tk.Toplevel):
         updated = DialogueEditor(self, self.lines[index], index + 1).result
         if updated:
             before = self.lines[index - 1].end if index else 0
-            after = self.lines[index + 1].start if index + 1 < len(self.lines) else float('inf')
-            if updated.start < before - 1e-7 or updated.end > after + 1e-7:
+            if updated.start < before - 1e-7 or (index + 1 < len(self.lines) and updated.end > self.lines[index + 1].start + 1e-7):
                 self.error('Mốc mới phải nằm giữa hai câu lân cận.')
                 return
+            if index == len(self.lines) - 1:
+                try:
+                    seconds = source_timing(self.source.get())
+                except (OSError, ValueError, TimeoutExpired) as exc:
+                    self.error(exc)
+                    return
+                if updated.end > seconds + 1e-7:
+                    self.error(f'Mốc cuối vượt thời lượng video ({seconds:.3f} giây).')
+                    return
             self.lines[index] = updated
             self.refresh(index)
 
@@ -389,10 +400,10 @@ class DubbingWindow(tk.Toplevel):
         self.cancel.set()
         self.status.set('Đang dừng. Nếu đang gọi Gemini, tool sẽ chờ hết yêu cầu hiện tại.')
 
-    def close(self):
+    def close(self, *, confirmed=False):
         if self.closing:
             return True
-        if not self.confirm_discard():
+        if not confirmed and not self.confirm_discard():
             return False
         if self.running:
             self.closing = True

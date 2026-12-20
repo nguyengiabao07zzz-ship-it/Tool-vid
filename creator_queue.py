@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+from subprocess import TimeoutExpired
 import tempfile
 import time
 import uuid
 
 import creator_api as api
-from engine import Cancelled, check_cancel
+from engine import Cancelled, check_cancel, probe
 
 
 MAX_BATCH = 25
@@ -66,6 +67,12 @@ def _save_asset(spec, job_id, payload, suffix):
         with tempfile.NamedTemporaryFile(dir=destination.parent, suffix='.partial', delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(payload)
+        if suffix == '.mp4':
+            # An ISO base media file can contain just audio and an album cover.
+            streams = probe(temporary)['streams']
+            if not any(s.get('codec_type') == 'video' and not s.get('disposition', {}).get('attached_pic')
+                       for s in streams):
+                raise RuntimeError('Tệp Gemini trả về không có track video.')
         os.replace(temporary, destination)
     finally:
         if temporary is not None:
@@ -177,13 +184,20 @@ class CreatorQueue:
             self._wait(job, key, cancel, interaction)
         except Cancelled:
             self._update(job_id, 'pending', 'pending', 'Đã tạm dừng lấy kết quả. Gemini có thể vẫn xử lý.')
-        except (api.HttpError, api.UnclearResponse) as exc:
+        except api.HttpError as exc:
+            # Expired or invalid IDs cannot be resumed. Keep the ID for transient
+            # errors and credential changes so we never silently resubmit a paid job.
+            state = 'failed' if exc.status in (400, 404, 410, 422) else 'pending'
+            self._update(job_id, 'pending', state, str(exc))
+        except api.UnclearResponse as exc:
             self._update(job_id, 'pending', 'pending', str(exc))
+        except TimeoutExpired:
+            self._update(job_id, 'pending', 'pending', 'Kiểm tra video quá thời gian. Chạy lại để lấy kết quả.')
         except OSError:
             self._update(job_id, 'pending', 'pending', 'Không ghi được tệp đầu ra. Kiểm tra thư mục và dung lượng.')
         except (RuntimeError, TypeError, ValueError, AttributeError) as exc:
             detail = str(exc) if type(exc) is RuntimeError else 'Gemini trả cấu trúc kết quả không hợp lệ.'
-            self._update(job_id, 'pending', 'pending', detail)
+            self._update(job_id, 'pending', 'failed', detail)
 
     def _submit(self, job, key, cancel):
         job_id, spec = job['id'], job['spec']
@@ -235,7 +249,7 @@ class CreatorQueue:
                 self._update(job_id, 'pending', 'failed', api.failure_message(interaction))
                 return
             if status not in _IN_PROGRESS:
-                raise RuntimeError('Gemini trả trạng thái chưa nhận dạng. ID đã được lưu.')
+                raise api.UnclearResponse('Gemini trả trạng thái chưa nhận dạng. ID đã được lưu.')
             if time.monotonic() >= expires:
                 self._update(job_id, 'pending', 'pending', 'Gemini vẫn xử lý. Chạy hàng đợi để lấy tiếp kết quả.')
                 return

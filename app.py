@@ -9,6 +9,7 @@ from engine import Settings,process_media,Cancelled,probe,duration,ROOT,validate
 from version import __version__
 from subtitle_layout import PRESETS
 from ai_providers import PROVIDERS
+from ui_numbers import parse_decimal
 
 class App(tk.Tk):
     def __init__(self):
@@ -192,7 +193,7 @@ class App(tk.Tk):
         selected=set(self.tree.selection());self.jobs=[j for j in self.jobs if j['id'] not in selected]
         for ident in selected:self.tree.delete(ident)
     def settings(self):
-        return Settings(operation={'Xuất video MP4':'video','Tách âm thanh MP3':'mp3','Tách âm thanh WAV':'wav','Tạo phụ đề SRT':'srt'}[self.operation.get()],start=float(self.start.get() or 0),end=float(self.end.get()) if self.end.get().strip() else None,mute=self.mute.get(),music=self.music.get().strip(),music_volume=float(self.volume.get()),subtitles=self.subtitles.get().strip(),font_size=int(self.font.get()),burn_generated=self.burn.get(),language=self.language.get().strip(),model=self.model.get().strip(),caption_mode='local' if self.caption_mode.get().startswith('Whisper') else 'api_aligned',provider=self.active_provider,subtitle_preset=next(k for k,v in PRESETS.items() if v==self.preset.get()))
+        return Settings(operation={'Xuất video MP4':'video','Tách âm thanh MP3':'mp3','Tách âm thanh WAV':'wav','Tạo phụ đề SRT':'srt'}[self.operation.get()],start=parse_decimal(self.start.get() or '0'),end=parse_decimal(self.end.get()) if self.end.get().strip() else None,mute=self.mute.get(),music=self.music.get().strip(),music_volume=parse_decimal(self.volume.get()),subtitles=self.subtitles.get().strip(),font_size=int(self.font.get()),burn_generated=self.burn.get(),language=self.language.get().strip(),model=self.model.get().strip(),caption_mode='local' if self.caption_mode.get().startswith('Whisper') else 'api_aligned',provider=self.active_provider,subtitle_preset=next(k for k,v in PRESETS.items() if v==self.preset.get()))
     def start_queue(self):
         if self.running or self.busy:return
         pending=[j for j in self.jobs if j['state'] in ('Chờ','Lỗi','Đã dừng')]
@@ -245,28 +246,52 @@ class App(tk.Tk):
         self.cancel.set()
         if self.running:self.status.set('Đang dừng… Nếu đang gọi API, chờ yêu cầu hiện tại kết thúc (tối đa khoảng 60 giây).')
     def open_output(self):
-        path=pathlib.Path(self.output.get());path.mkdir(parents=True,exist_ok=True)
-        if os.name=='nt':os.startfile(str(path.resolve()))
+        try:
+            value = self.output.get().strip()
+            if not value:
+                raise ValueError('Chọn thư mục xuất.')
+            path = pathlib.Path(value).resolve()
+            path.mkdir(parents=True, exist_ok=True)
+            if os.name == 'nt':
+                os.startfile(str(path))
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror('Không mở được thư mục xuất', str(exc))
     def save_preset(self):
-        try:data=dataclasses.asdict(self.settings())
-        except Exception as exc:messagebox.showerror('Thiết lập',str(exc));return
-        path=filedialog.asksaveasfilename(defaultextension='.json',filetypes=[('Thiết lập','*.json')])
-        if path:pathlib.Path(path).write_text(json.dumps({'version':1,'settings':data},ensure_ascii=False,indent=2),encoding='utf8')
+        from review_project import write_atomic
+        try:
+            data = dataclasses.asdict(self.settings())
+            path = filedialog.asksaveasfilename(defaultextension='.json', filetypes=[('Thiết lập','*.json')])
+            if path:
+                write_atomic(path, json.dumps({'version': 1, 'settings': data}, ensure_ascii=False, indent=2))
+        except (OSError, ValueError, KeyError, StopIteration, tk.TclError) as exc:
+            messagebox.showerror('Không lưu được thiết lập', str(exc))
     def load_preset(self):
         path=filedialog.askopenfilename(filetypes=[('Thiết lập','*.json')])
         if not path:return
         try:
-            data=json.loads(pathlib.Path(path).read_text(encoding='utf8'));s=Settings(**data['settings'])
+            data=json.loads(pathlib.Path(path).read_text(encoding='utf-8-sig'))
+            if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] != 1:
+                raise ValueError('Không hỗ trợ phiên bản thiết lập.')
+            s = Settings(**data['settings'])
+            if s.caption_mode not in ('local', 'api_aligned'):
+                raise ValueError('Chế độ phụ đề không hợp lệ.')
+            provider = PROVIDERS[s.provider][0]
+            preset = PRESETS[s.subtitle_preset]
+            operation = {'video':'Xuất video MP4','mp3':'Tách âm thanh MP3','wav':'Tách âm thanh WAV','srt':'Tạo phụ đề SRT'}[s.operation]
             self.caption_mode.set('Whisper local — không gọi API' if s.caption_mode=='local' else 'API + căn mốc Whisper local')
-            if data.get('version')!=1:raise ValueError('Không hỗ trợ phiên bản thiết lập.')
-            self.provider.set(PROVIDERS[s.provider][0]);self.change_provider();self.preset.set(PRESETS[s.subtitle_preset])
-            self.operation.set({'video':'Xuất video MP4','mp3':'Tách âm thanh MP3','wav':'Tách âm thanh WAV','srt':'Tạo phụ đề SRT'}[s.operation]);self.start.set(str(s.start));self.end.set('' if s.end is None else str(s.end));self.music.set(s.music);self.subtitles.set(s.subtitles);self.mute.set(s.mute);self.volume.set(str(s.music_volume));self.font.set(str(s.font_size));self.burn.set(s.burn_generated);self.language.set(s.language);self.model.set(s.model)
+            self.provider.set(provider);self.change_provider();self.preset.set(preset)
+            self.operation.set(operation);self.start.set(str(s.start));self.end.set('' if s.end is None else str(s.end));self.music.set(s.music);self.subtitles.set(s.subtitles);self.mute.set(s.mute);self.volume.set(str(s.music_volume));self.font.set(str(s.font_size));self.burn.set(s.burn_generated);self.language.set(s.language);self.model.set(s.model)
         except Exception as exc:messagebox.showerror('Không mở được thiết lập',str(exc))
     def close(self):
-        if self.dubbing_window is not None and self.dubbing_window.winfo_exists() and not self.dubbing_window.close():
-            return
-        if self.review_window is not None and self.review_window.winfo_exists() and not self.review_window.close():
-            return
+        windows = [w for w in (self.dubbing_window, self.review_window)
+                   if w is not None and w.winfo_exists() and not w.closing]
+        # Collect every decision before stopping any worker or destroying a window.
+        for window in windows:
+            if not window.confirm_discard():
+                return
+        for window in windows:
+            if window.winfo_exists():
+                window.close(confirmed=True)
         if self.creator_window is not None and self.creator_window.winfo_exists():
             self.creator_window.close()
         if self.running or self.busy:

@@ -43,7 +43,7 @@ def main():
             transcript = args.transcript.read_text(encoding='utf-8-sig') if args.transcript else ''
             proposals = propose_reviews(args.movie, args.start, args.end, args.seconds, key, cancel,
                                         lambda _value: None, model=args.model, transcript=transcript)
-            print(json.dumps(proposals, indent=2))
+            print(json.dumps(proposals, indent=2, ensure_ascii=False))
         else:
             project = load_project(args.project)
             args.output.parent.mkdir(parents=True, exist_ok=True)

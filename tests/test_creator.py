@@ -77,6 +77,38 @@ class CreatorTests(unittest.TestCase):
             self.database.run('fake-key', flag)
             submit.assert_called_once()
 
+    def test_retry_only_permanent_failures(self):
+        ids = self.database.add([self.spec] * 4)
+        for index, job_id in enumerate(ids):
+            self.database._update(job_id, 'queued', 'pending', remote_id=f'remote_{index}')
+        malformed = {'status': 'completed', 'steps': [{'type': 'model_output', 'content': [
+            {'type': 'image', 'data': '!!!'},
+        ]}]}
+        responses = [api.HttpError(404), malformed, api.HttpError(503), api.UnclearResponse('timeout')]
+        with mock.patch.object(api, 'fetch', side_effect=responses), mock.patch.object(api, 'submit') as submit:
+            self.database.run('fake', threading.Event())
+            submit.assert_not_called()
+        self.assertEqual([self.database._job(i)['state'] for i in ids],
+                         ['failed', 'failed', 'pending', 'pending'])
+        self.database.retry(ids)
+        jobs = [self.database._job(i) for i in ids]
+        self.assertEqual([j['state'] for j in jobs], ['queued', 'queued', 'pending', 'pending'])
+        self.assertEqual([j['remote_id'] for j in jobs], ['', '', 'remote_2', 'remote_3'])
+
+    def test_mp4_requires_valid_ftyp_and_video_track(self):
+        from creator_queue import _save_asset
+        header = (16).to_bytes(4, 'big') + b'ftyp'
+        for brand in (b'qt  ', b'M4A ', b'heic', b'avif'):
+            self.assertIsNone(api._media_type(header + brand + bytes(4)))
+        self.assertIsNone(api._media_type(header + b'isom'))
+        data = header + b'isom' + bytes(4)
+        self.assertEqual(api._media_type(data), 'video/mp4')
+        streams = [{'codec_type': 'audio'}, {'codec_type': 'video', 'disposition': {'attached_pic': 1}}]
+        with mock.patch('creator_queue.probe', return_value={'streams': streams}):
+            with self.assertRaisesRegex(RuntimeError, 'track video'):
+                _save_asset(dict(self.spec, kind='video'), 'job', data, '.mp4')
+        self.assertFalse(list(Path(self.spec['output']).iterdir()))
+
     def test_expands_prompt_variants(self):
         self.assertEqual(expand_prompts('Phố {bien_the}', 'buổi chiều\n\nbuổi tối'),
                          ['Phố buổi chiều', 'Phố buổi tối'])
